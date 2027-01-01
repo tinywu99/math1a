@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第八課 10以內的減法</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#fffdf6;color:#264048;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:min(5.6vw,4.6dvh,40px);text-align:center}
+button,a{font:inherit;color:inherit;background:#fff;border:2px solid #264048;border-radius:12px;padding:.1em .45em;cursor:pointer;text-decoration:none}
+nav{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:.8dvh 1vw;padding:.8dvh 1vw;background:#e8f3ee;font-size:min(3vw,3.8dvh,32px)}
+@media(orientation:portrait){nav{grid-template-columns:repeat(3,auto);font-size:min(4vw,3dvh,30px)}}
+nav>*{white-space:nowrap;padding:.1em .3em}
+@media(orientation:landscape) and (max-height:560px){nav{grid-template-columns:repeat(8,auto);font-size:min(1.65vw,5dvh)}}
+nav .on{background:#ffd966}
+main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:.2em;padding:.2em 2vw}
+.w{display:inline-flex;align-items:center;vertical-align:middle}
+.y{display:inline-flex;flex-direction:column;align-items:center;font-size:.36em;font-weight:500;line-height:1.02;width:1.15em;margin:0 .45em 0 .08em}
+.y i{font-style:normal;position:relative}.t{position:absolute;left:90%;top:-.05em;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:.25em;justify-content:center;max-width:100%}
+.it{font-size:1.5em;line-height:1.2;border:0;background:none;padding:0;width:1.35em}
+.it.gone{opacity:.25;text-decoration:line-through}
+.pair{display:flex;justify-content:flex-start;max-width:100%}
+.col{display:flex;flex-direction:column;align-items:center;width:min(1.9em,9.4vw);border:2px solid transparent;border-radius:10px;background:none;padding:0;font-size:min(1.3em,7vw);line-height:1.25}
+#step:disabled{opacity:.4}
+.col s{text-decoration:none;height:1.25em}.col u{width:5px;height:1em;text-decoration:none}
+.col.link u{background:#d9480f}.col.left{border-color:#c0392b;background:#ffe3e3}
+.tip{background:#fff3bf;border-radius:12px;padding:.1em .5em}
+.num{min-width:1.9em;font-size:1.1em;font-weight:700}
+.big{font-size:1.4em;font-weight:700}
+.slot{display:inline-block;min-width:1.8em;border:2px dashed #c0392b;border-radius:8px}
+.sel,.now{background:#ffd966}.ok{background:#b7e4c7}.no{background:#ffc9c9}
+.go{background:#cdeafe}#msg{min-height:1.6em}
+</style></head><body>
+<nav id="nav"></nav><main id="app"></main>
+<script>
+function z(s){return s.split(' ').map(k=>{
+ if(/^\d/.test(k)||k.length<2)return `<span class="w">${k}</span>`;
+ const p=k.slice(1),t=(p.match(/[ˊˇˋ]/)||[''])[0],c=[...p.replace(/[˙ˊˇˋ]/g,'')];
+ const b=c.map((x,i)=>`<i>${x}${t&&i===c.length-1?`<b class="t">${t}</b>`:''}</i>`).join('');
+ return `<span class="w">${k[0]}<span class="y">${p[0]==='˙'?'<i>˙</i>':''}${b}</span></span>`}).join('')}
+function say(s){if(!window.speechSynthesis)return;speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(s.split(' ').map(k=>/^\d/.test(k)?k:k[0]).join('').replace(/−/g,'減').replace(/＝/g,'等於').replace(/＋/g,'加'));u.lang='zh-TW';u.rate=.85;speechSynthesis.speak(u)}
+const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[rnd(0,a.length-1)];
+const icons=['🍎','🦆','🎈','🍓','🐟','⭐','🍪','🚗'];
+const items=(e,n,cls='it')=>`<div class="row">${`<button class="${cls}">${e}</button>`.repeat(n)}</div>`;
+const nums=()=>`<div class="row">${Array.from({length:11},(_,i)=>`<button class="num" data-n="${i}">${i}</button>`).join('')}</div>`;
+const LEFT='還ㄏㄞˊ 剩ㄕㄥˋ 下ㄒㄧㄚˋ 幾ㄐㄧˇ';
+const NAME=['還ㄏㄞˊ 剩ㄕㄥˋ 幾ㄐㄧˇ 個˙ㄍㄜ','比ㄅㄧˇ 多ㄉㄨㄛ 少ㄕㄠˇ','減ㄐㄧㄢˇ 減ㄐㄧㄢˇ 看ㄎㄢˋ','加ㄐㄧㄚ 加ㄐㄧㄚ 減ㄐㄧㄢˇ 減ㄐㄧㄢˇ','大ㄉㄚˋ 挑ㄊㄧㄠˇ 戰ㄓㄢˋ','總ㄗㄨㄥˇ 評ㄆㄧㄥˊ 量ㄌㄧㄤˋ'];
+let act=0,list=[],no=0,score=0,first=true,now='';
+
+// 共用版面與回饋
+const H={take:'① 點ㄉㄧㄢˇ 圖ㄊㄨˊ ② 按ㄢˋ 「 好ㄏㄠˇ 了˙ㄌㄜ 」',story:'先ㄒㄧㄢ 點ㄉㄧㄢˇ 圖ㄊㄨˊ 劃ㄏㄨㄚˋ 掉ㄉㄧㄠˋ ， 再ㄗㄞˋ 按ㄢˋ 答ㄉㄚˊ 案ㄢˋ',bond:'按ㄢˋ 下ㄒㄧㄚˋ 面ㄇㄧㄢˋ 的˙ㄉㄜ 數ㄕㄨˋ 字ㄗˋ',line:'從ㄘㄨㄥˊ 黃ㄏㄨㄤˊ 色ㄙㄜˋ 往ㄨㄤˇ 左ㄗㄨㄛˇ 數ㄕㄨˇ ， 按ㄢˋ 停ㄊㄧㄥˊ 下ㄒㄧㄚˋ 的˙ㄉㄜ 數ㄕㄨˋ',cmp:'點ㄉㄧㄢˇ 圖ㄊㄨˊ 連ㄌㄧㄢˊ 一ㄧˋ 連ㄌㄧㄢˊ ， 再ㄗㄞˋ 數ㄕㄨˇ 沒ㄇㄟˊ 連ㄌㄧㄢˊ 到ㄉㄠˋ 的˙ㄉㄜ',eq:'依ㄧ 序ㄒㄩˋ 按ㄢˋ 數ㄕㄨˋ 字ㄗˋ 和ㄏㄢˋ 符ㄈㄨˊ 號ㄏㄠˋ',same:'按ㄢˋ 卡ㄎㄚˇ 片ㄆㄧㄢˋ ， 再ㄗㄞˋ 按ㄢˋ 「 好ㄏㄠˇ 了˙ㄌㄜ 」'};
+const tip=t=>`<div class="tip">👉 ${z(t)}</div>`;
+function show(q,body){now=q;first=true;const k=list[no];
+ $('app').innerHTML=`<div>${no+1}／${list.length}${act===5?`　${score}${z('分ㄈㄣ')}`:''}</div><div>${z(q)} <button id="hear">🔊</button></div>${tip(H[k]||H.bond)}${body}<div id="msg"></div>`;
+ $('hear').onclick=()=>say(now)}
+const pairs=(x,y,a,b)=>`<div class="pair">${Array.from({length:a},(_,i)=>`<button class="col"><s>${x}</s><u></u><s>${i<b?y:''}</s></button>`).join('')}</div>`;
+function ng(h='再ㄗㄞˋ 想ㄒㄧㄤˇ 一˙ㄧ 想ㄒㄧㄤˇ'){first=false;$('msg').innerHTML='🤔 '+z(h);say(h)}
+function ok(eq){if(first&&act===5)score+=10;say('答ㄉㄚˊ 對ㄉㄨㄟˋ 了˙ㄌㄜ');all('main button').forEach(b=>b.disabled=true);
+ $('msg').innerHTML=`🎉 <b>${eq}</b> <button id="next" class="go">${z('下ㄒㄧㄚˋ 一ㄧˋ 題ㄊㄧˊ')}</button>`;
+ $('next').onclick=()=>{++no<list.length?run():done()}}
+function pad(r,eq,h){all('[data-n]').forEach(b=>b.onclick=()=>{if(+b.dataset.n===r){b.classList.add('ok');ok(eq)}else{b.classList.add('no');ng(h)}})}
+const COUNT='數ㄕㄨˇ 數ㄕㄨˇ 看ㄎㄢˋ 沒ㄇㄟˊ 劃ㄏㄨㄚˋ 掉ㄉㄧㄠˋ 的˙ㄉㄜ';
+
+// 題型
+const T={
+ take(a,b){const e=pick(icons);let part=1;
+  show(`有ㄧㄡˇ ${a} 個˙ㄍㄜ ， 請ㄑㄧㄥˇ 點ㄉㄧㄢˇ 掉ㄉㄧㄠˋ ${b} 個˙ㄍㄜ 。`,items(e,a)+`<button id="chk" class="go">${z('好ㄏㄠˇ 了˙ㄌㄜ')}</button><div id="ans"></div>`);
+  all('.it').forEach(x=>x.onclick=()=>{if(part===1)x.classList.toggle('gone')});
+  $('chk').onclick=()=>{if(all('.it.gone').length!==b)return ng(`要ㄧㄠˋ 點ㄉㄧㄢˇ 掉ㄉㄧㄠˋ ${b} 個˙ㄍㄜ 喔˙ㄛ`);
+   part=2;$('chk').remove();now=`${LEFT} 個˙ㄍㄜ ？`;$('msg').innerHTML='';$('ans').innerHTML=z(now)+nums();say(now);pad(a-b,`${a} − ${b} ＝ ${a-b}`,COUNT)}},
+ story(a,b){const s=pick([['🐦','隻ㄓ 鳥ㄋㄧㄠˇ','飛ㄈㄟ 走ㄗㄡˇ','隻ㄓ'],['🍬','顆ㄎㄜ 糖ㄊㄤˊ','吃ㄔ 掉ㄉㄧㄠˋ','顆ㄎㄜ'],['🚗','輛ㄌㄧㄤˋ 車ㄔㄜ','開ㄎㄞ 走ㄗㄡˇ','輛ㄌㄧㄤˋ']]);
+  show(`有ㄧㄡˇ ${a} ${s[1]} ， ${s[2]} ${b} ${s[3]} ， ${LEFT} ${s[3]} ？`,items(s[0],a)+nums());
+  all('.it').forEach(x=>x.onclick=()=>x.classList.toggle('gone'));pad(a-b,`${a} − ${b} ＝ ${a-b}`,COUNT)},
+ bond(a,b){show(`分ㄈㄣ 一˙ㄧ 分ㄈㄣ ： ${a} 可ㄎㄜˇ 以ㄧˇ 分ㄈㄣ 成ㄔㄥˊ ${b} 和ㄏㄢˋ 幾ㄐㄧˇ ？`,`<div class="big"><span class="slot">${a}</span><br>↙　↘<br><span class="slot">${b}</span>　<span class="slot">？</span></div>`+nums());pad(a-b,`${a} − ${b} ＝ ${a-b}`)},
+ line(a,b){show(`從ㄘㄨㄥˊ ${a} 往ㄨㄤˇ 回ㄏㄨㄟˊ 數ㄕㄨˇ ${b} 格ㄍㄜˊ ， 停ㄊㄧㄥˊ 在ㄗㄞˋ 哪ㄋㄚˇ 裡ㄌㄧˇ ？`,`<div class="big">🐸 ${a}　⬅️ ${b}</div>`+nums());all('[data-n]')[a]?.classList.add('now');pad(a-b,`${a} − ${b} ＝ ${a-b}`)},
+ cmp(a,b){const [x,y,p,q]=pick([['🐝','🦋','蜜ㄇㄧˋ 蜂ㄈㄥ','蝴ㄏㄨˊ 蝶ㄉㄧㄝˊ'],['🌺','🌼','紅ㄏㄨㄥˊ 花ㄏㄨㄚ','黃ㄏㄨㄤˊ 花ㄏㄨㄚ'],['🐱','🐶','小ㄒㄧㄠˇ 貓ㄇㄠ','小ㄒㄧㄠˇ 狗ㄍㄡˇ']]),m=rnd(0,1);
+  show(m?`${q} 比ㄅㄧˇ ${p} 少ㄕㄠˇ 多ㄉㄨㄛ 少ㄕㄠˇ ？`:`${p} 比ㄅㄧˇ ${q} 多ㄉㄨㄛ 多ㄉㄨㄛ 少ㄕㄠˇ ？`,pairs(x,y,a,b)+nums());
+  all('.col').forEach((e,i)=>e.onclick=()=>{if(i<b)e.classList.toggle('link')});pad(a-b,`${a} − ${b} ＝ ${a-b}`,'一ㄧ 個˙ㄍㄜ 對ㄉㄨㄟˋ 一ㄧ 個˙ㄍㄜ 劃ㄏㄨㄚˋ 掉ㄉㄧㄠˋ')},
+ eq(a,b){const want=[a,'−',b,a-b];let v=[],i=0;
+  show(`有ㄧㄡˇ ${a} 條ㄊㄧㄠˊ 跳ㄊㄧㄠˋ 繩ㄕㄥˊ ， 拿ㄋㄚˊ 走ㄗㄡˇ ${b} 條ㄊㄧㄠˊ 。 排ㄆㄞˊ 出ㄔㄨ 算ㄙㄨㄢˋ 式ㄕˋ 。`,`<div class="big"><span class="slot"></span> <span class="slot"></span> <span class="slot"></span> ＝ <span class="slot"></span></div>${nums()}<div class="row"><button class="num op">＋</button><button class="num op">−</button><button id="del">↩</button></div>`);
+  const draw=()=>all('.slot').forEach((s,k)=>s.textContent=v[k]??'');
+  const put=x=>{if(v.length<4){v.push(x);draw()}if(v.length===4){want.every((w,k)=>w===v[k])?ok(`${a} − ${b} ＝ ${a-b}`):(ng('按ㄢˋ ↩ 改ㄍㄞˇ 一˙ㄧ 改ㄍㄞˇ'))}};
+  all('[data-n]').forEach(e=>e.onclick=()=>put(+e.dataset.n));all('.op').forEach(e=>e.onclick=()=>put(e.textContent));$('del').onclick=()=>{v.pop();draw()}},
+ same(){const r=rnd(1,6),make=d=>{const a=rnd(d,10);return[`${a} − ${a-d}`,d]};
+  const set=new Map();while(set.size<3){const c=make(r);set.set(...c)}while(set.size<6){const c=make(pick([0,1,2,3,4,5,6,7].filter(n=>n!==r)));set.set(...c)}
+  const c=mix([...set]);
+  show(`把ㄅㄚˇ 答ㄉㄚˊ 案ㄢˋ 是ㄕˋ ${r} 的˙ㄉㄜ 卡ㄎㄚˇ 片ㄆㄧㄢˋ 都ㄉㄡ 找ㄓㄠˇ 出ㄔㄨ 來ㄌㄞˊ 。`,`<div class="row">${c.map(x=>`<button class="big card">${x[0]}</button>`).join('')}</div><button id="chk" class="go">${z('好ㄏㄠˇ 了˙ㄌㄜ')}</button>`);
+  all('.card').forEach(e=>e.onclick=()=>e.classList.toggle('sel'));
+  $('chk').onclick=()=>all('.card').every((e,k)=>e.classList.contains('sel')===(c[k][1]===r))?ok(`${z('全ㄑㄩㄢˊ 部ㄅㄨˋ 找ㄓㄠˇ 到ㄉㄠˋ')}`):ng()},
+ zero(){const a=rnd(1,10),b=pick([0,a]);show(`算ㄙㄨㄢˋ 算ㄙㄨㄢˋ 看ㄎㄢˋ ： ${a} − ${b} ＝ ？`,(b?`<div>${z('全ㄑㄩㄢˊ 部ㄅㄨˋ 拿ㄋㄚˊ 走ㄗㄡˇ')}</div>`:`<div>${z('一ㄧˊ 個˙ㄍㄜ 也ㄧㄝˇ 沒ㄇㄟˊ 拿ㄋㄚˊ')}</div>`)+items('🍬',a)+nums());pad(a-b,`${a} − ${b} ＝ ${a-b}`)},
+ add(a,b){const x=a-b;show(`有ㄧㄡˇ ${x} 隻ㄓ 烏ㄨ 龜ㄍㄨㄟ ， 又ㄧㄡˋ 來ㄌㄞˊ ${b} 隻ㄓ ， 現ㄒㄧㄢˋ 在ㄗㄞˋ 有ㄧㄡˇ 幾ㄐㄧˇ 隻ㄓ ？`,items('🐢',x)+`<div>➕</div>`+items('🐢',b)+nums());pad(a,`${x} ＋ ${b} ＝ ${a}`,'又ㄧㄡˋ 來ㄌㄞˊ 了˙ㄌㄜ ， 要ㄧㄠˋ 合ㄏㄜˊ 起ㄑㄧˇ 來ㄌㄞˊ')},
+ coin(a,b){show(`有ㄧㄡˇ ${a} 元ㄩㄢˊ ， 用ㄩㄥˋ 掉ㄉㄧㄠˋ ${b} 元ㄩㄢˊ ， 剩ㄕㄥˋ 下ㄒㄧㄚˋ 幾ㄐㄧˇ 元ㄩㄢˊ ？`,items('💰',a)+nums());all('.it').forEach(e=>e.onclick=()=>e.classList.toggle('gone'));pad(a-b,`${a} − ${b} ＝ ${a-b}`,COUNT)}
+};
+const POOL=[['take','story','bond','line','eq'],['cmp','cmp','cmp','take','eq'],['zero','zero','same','line','zero'],['add','story','add','eq','same'],['take','cmp','bond','line','eq','same','coin'],['take','story','bond','line','cmp','eq','same','zero','add','coin']];
+function run(){const a=rnd(4,10),b=rnd(1,a-1);T[list[no]](a,b)}
+function start(){no=0;score=0;list=mix([...POOL[act]]);run()}
+// 示範：同一畫面完成
+function teach(){
+ const [a,b]=[[7,3],[8,5],[6,6],[5,2]][act],e=['🦆','🐝','🍬','🐢'][act],r=a-b;
+ const D=[
+ ['池ㄔˊ 塘ㄊㄤˊ 裡ㄌㄧˇ 有ㄧㄡˇ 7 隻ㄓ 鴨ㄧㄚ 子˙ㄗ ， 游ㄧㄡˊ 走ㄗㄡˇ 3 隻ㄓ ， 還ㄏㄞˊ 剩ㄕㄥˋ 下ㄒㄧㄚˋ 幾ㄐㄧˇ 隻ㄓ ？','請ㄑㄧㄥˇ 點ㄉㄧㄢˇ 3 隻ㄓ 鴨ㄧㄚ 子˙ㄗ ， 讓ㄖㄤˋ 牠ㄊㄚ 游ㄧㄡˊ 走ㄗㄡˇ','還ㄏㄞˊ 剩ㄕㄥˋ 下ㄒㄧㄚˋ 4 隻ㄓ'],
+ ['蜜ㄇㄧˋ 蜂ㄈㄥ 有ㄧㄡˇ 8 隻ㄓ ， 蝴ㄏㄨˊ 蝶ㄉㄧㄝˊ 有ㄧㄡˇ 5 隻ㄓ ， 蜜ㄇㄧˋ 蜂ㄈㄥ 比ㄅㄧˇ 蝴ㄏㄨˊ 蝶ㄉㄧㄝˊ 多ㄉㄨㄛ 幾ㄐㄧˇ 隻ㄓ ？','請ㄑㄧㄥˇ 點ㄉㄧㄢˇ 蜜ㄇㄧˋ 蜂ㄈㄥ ， 一ㄧ 隻ㄓ 連ㄌㄧㄢˊ 一ㄧˋ 隻ㄓ 蝴ㄏㄨˊ 蝶ㄉㄧㄝˊ','蜜ㄇㄧˋ 蜂ㄈㄥ 多ㄉㄨㄛ 3 隻ㄓ'],
+ ['有ㄧㄡˇ 6 顆ㄎㄜ 糖ㄊㄤˊ ， 全ㄑㄩㄢˊ 部ㄅㄨˋ 吃ㄔ 掉ㄉㄧㄠˋ ， 還ㄏㄞˊ 剩ㄕㄥˋ 下ㄒㄧㄚˋ 幾ㄐㄧˇ 顆ㄎㄜ ？','請ㄑㄧㄥˇ 把ㄅㄚˇ 6 顆ㄎㄜ 糖ㄊㄤˊ 都ㄉㄡ 點ㄉㄧㄢˇ 掉ㄉㄧㄠˋ','剩ㄕㄥˋ 下ㄒㄧㄚˋ 0 顆ㄎㄜ'],
+ ['有ㄧㄡˇ 5 隻ㄓ 烏ㄨ 龜ㄍㄨㄟ ， 爬ㄆㄚˊ 走ㄗㄡˇ 2 隻ㄓ ， 還ㄏㄞˊ 剩ㄕㄥˋ 下ㄒㄧㄚˋ 幾ㄐㄧˇ 隻ㄓ ？','請ㄑㄧㄥˇ 點ㄉㄧㄢˇ 2 隻ㄓ 烏ㄨ 龜ㄍㄨㄟ ， 讓ㄖㄤˋ 牠ㄊㄚ 爬ㄆㄚˊ 走ㄗㄡˇ','還ㄏㄞˊ 剩ㄕㄥˋ 下ㄒㄧㄚˋ 3 隻ㄓ']][act];
+ let n=0;now=D[0];
+ $('app').innerHTML=`<div>${z(D[0])} <button id="hear">🔊</button></div>${tip(D[1])}${act===1?pairs(e,'🦋',a,b):items(e,a)}<div class="big" id="eq">${a} − ${b} ＝ ？</div><div id="end"></div>`;
+ $('hear').onclick=()=>say(D[0]);
+ const cls=act===1?'link':'gone',els=all(act===1?'.col':'.it');
+ els.forEach((x,k)=>x.onclick=()=>{if(act===1&&k>=b||x.classList.contains(cls)||n===b)return;x.classList.add(cls);
+  if(++n<b)return say(String(n));
+  if(act===1)els.slice(b).forEach(y=>y.classList.add('left'));
+  $('eq').textContent=`${a} − ${b} ＝ ${r}`;say(D[2]);
+  $('end').innerHTML=`<div>🎉 ${z('答ㄉㄚˊ ： '+D[2])}</div><button id="try" class="go">${z('換ㄏㄨㄢˋ 我ㄨㄛˇ 試ㄕˋ 試ㄕˋ')}</button>`;$('try').onclick=start});
+}
+function done(){$('app').innerHTML=`<div class="big">🏆 ${act===5?score+z('分ㄈㄣ'):z('完ㄨㄢˊ 成ㄔㄥˊ 了˙ㄌㄜ')}</div><div class="row"><button id="re">${z('再ㄗㄞˋ 玩ㄨㄢˊ 一ㄧˊ 次ㄘˋ')}</button>${act<5?`<button id="nx" class="go">${z('下ㄒㄧㄚˋ 一ㄧˊ 個˙ㄍㄜ')}</button>`:''}</div>`;
+ $('re').onclick=start;if(act<5)$('nx').onclick=()=>go(act+1)}
+function go(i){act=i;window.speechSynthesis&&speechSynthesis.cancel();all('nav button').forEach((b,k)=>b.className=k===i?'on':'');i<4?teach():start()}
+$('nav').innerHTML=`<a href="m1aindex.html">🏠 ${z('主ㄓㄨˇ 選ㄒㄩㄢˇ 單ㄉㄢ')}</a>${NAME.map((n,i)=>`<button>${'①②③④⑤⑥'[i]} ${z(n)}</button>`).join('')}<a id="spk" role="button" aria-label="朗讀">🔊</a>`;
+all('nav button').forEach((b,i)=>b.onclick=()=>go(i));
+$('spk').onclick=()=>say(now);
+function fit(){const m=$('app');let f=1.3;m.style.fontSize=f+'em';while(f>.5&&(m.scrollHeight>m.clientHeight+1||m.scrollWidth>m.clientWidth+1)){f-=.05;m.style.fontSize=f+'em'}}
+new MutationObserver(fit).observe($('app'),{childList:true,subtree:true});addEventListener('resize',fit);
+go(0);
+</script></body></html>
